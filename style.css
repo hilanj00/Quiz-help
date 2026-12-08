@@ -463,6 +463,44 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .fam-meta .cell-tag.bell { border-color: var(--amber); color: var(--amber); }
 .fam-band .fam-rule { font-size: 1.05rem; }
 .chart-when { font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+/* Calendar-style sound grid */
+.swipe-hint { display: none; margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+@media (max-width: 700px) {
+  .swipe-hint { display: block; }
+  .sound-grid .g-sig { width: 128px; min-width: 128px; }
+  .sound-grid { min-width: 820px; }
+}
+.grid-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; -webkit-overflow-scrolling: touch; }
+.sound-grid { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 900px; font-size: 0.86rem; }
+.sound-grid th, .sound-grid td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; text-align: left; }
+.sound-grid thead th { font-weight: 700; background: var(--surface); }
+.sound-grid .g-group th { text-align: center; font: 700 0.95rem var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
+.sound-grid .g-corner { vertical-align: bottom; font: 700 0.95rem var(--font-display); text-transform: uppercase; }
+.sound-grid .h-sight { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.sound-grid .h-fog { background: var(--bg); }
+.sound-grid .g-cols th { font: 700 1rem var(--font-display); text-transform: uppercase; }
+.sound-grid .g-cols small { display: block; font: 500 0.72rem var(--font-body); text-transform: none; color: var(--muted); margin-top: 2px; }
+.sound-grid .c-intl { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.sound-grid .c-inland { background: var(--amber-soft); }
+.sound-grid .c-move { background: var(--surface); }
+.sound-grid .c-park { background: color-mix(in srgb, var(--amber) 8%, var(--surface)); }
+.sound-grid .g-cell { width: 18%; line-height: 1.35; }
+.sound-grid .g-cell.empty { color: var(--muted); opacity: 0.4; text-align: center; vertical-align: middle; font-size: 1.4rem; }
+.sound-grid .g-sig { position: sticky; left: 0; z-index: 1; background: var(--surface); width: 175px; min-width: 175px; font-weight: 400; }
+.sound-grid .g-sig .sound-pattern { flex-wrap: nowrap; }
+.sound-grid .g-sig .sound-pattern.big .snd-long { width: 40px; }
+.sound-grid .g-sig .sound-pattern.big .snd-roll { width: 44px; }
+.sound-grid .g-sig .sound-pattern { gap: 4px; }
+.sound-grid thead .g-corner:first-child { position: sticky; left: 0; z-index: 2; }
+.g-sig-in { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.sound-grid .g-say { font-weight: 600; width: 14%; }
+.sound-grid .g-band th {
+  position: static; background: var(--bg); padding: 10px; text-align: left; border-top: 2px solid var(--accent);
+}
+.g-band th > * { vertical-align: middle; }
+.g-band .fam-num { display: inline-grid; width: 24px; height: 24px; font-size: 0.85rem; margin-right: 8px; }
+.g-band b { font: 700 1.05rem var(--font-display); text-transform: uppercase; letter-spacing: 0.02em; margin-right: 10px; }
+.g-band-sub { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
 .flashcard {
   font: inherit; color: var(--ink); text-align: left; cursor: pointer; width: 100%;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
