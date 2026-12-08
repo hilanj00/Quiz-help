@@ -338,7 +338,8 @@
           <div class="field">
             <span class="label">Mode</span>
             <div class="seg">${seg("mode", [["practice", "Practice"], ["exam", "Exam"]])}</div>
-            <p class="hint">${settings.mode === "practice" ? "See the answer after each question." : examOnly(sub.id) ? "Only the book's sample exams. Answers are revealed at the end." : "Answers are revealed at the end."}</p>
+            <p class="hint">${settings.mode === "practice" ? "See the answer after each question." : (examOnly(sub.id) ? "Only the book's sample exams. " : "") + (settings.examFeedback ? "You'll see right or wrong as soon as you answer." : "Answers are revealed at the end.")}</p>
+            ${settings.mode === "exam" ? `<label class="toggle" for="opt-exam-feedback"><input type="checkbox" id="opt-exam-feedback" ${settings.examFeedback ? "checked" : ""}> Show if I'm right after each answer</label>` : ""}
           </div>
           <div class="field">
             <span class="label">Questions</span>
@@ -395,6 +396,8 @@
       settings.count = el.dataset.count; persistSettings(); renderSetup();
     }));
     $("#opt-shuffle").addEventListener("change", (e) => { settings.shuffle = e.target.checked; persistSettings(); });
+    const fb = $("#opt-exam-feedback");
+    if (fb) fb.addEventListener("change", (e) => { settings.examFeedback = e.target.checked; persistSettings(); renderSetup(); });
     $("#start").addEventListener("click", () => {
       let list = pool();
       if (settings.shuffle) list = shuffle(list);
@@ -427,7 +430,7 @@
   // ---------- Quiz screen ----------
   function startQuiz(list, kind = "retake") {
     quiz = {
-      list, idx: 0, kind,
+      list, idx: 0, kind, instant: settings.mode === "exam" && !!settings.examFeedback,
       picks: new Array(list.length).fill(-1),
       checked: new Array(list.length).fill(false),
       tips: new Array(list.length).fill(false),
@@ -446,7 +449,9 @@
     const ruleKeys = rulesFor(q);
     const practice = settings.mode === "practice";
     const pick = picks[idx];
-    const done = practice && checked[idx];
+    // Exam mode can optionally show right/wrong as soon as you answer (answer then locks).
+    const instant = !practice && !!quiz.instant;
+    const done = (practice || instant) && checked[idx];
     const answeredCount = picks.filter((p) => p >= 0).length;
     // Practice: returnTo is set by "Try again" so you can jump back to where you were.
     const returning = practice && quiz.returnTo != null && quiz.returnTo !== idx;
@@ -637,10 +642,11 @@
   function choose(i) {
     if (!quiz) return;
     const { idx, checked } = quiz;
-    if (settings.mode === "practice" && checked[idx]) return;
+    if ((settings.mode === "practice" || quiz.instant) && checked[idx]) return;
     if (i >= quiz.list[idx].choices.length && i !== NOT_SURE) return;
     if (quiz.struck[idx].includes(i)) return;
     quiz.picks[idx] = i;
+    if (settings.mode === "exam" && quiz.instant) checked[idx] = true;
     renderQuestion();
   }
 
