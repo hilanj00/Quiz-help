@@ -523,7 +523,7 @@
   }
 
   function home() {
-    state = null; flash = null;
+    state = null; flash = null; sq = null; stopSound();
     const best = loadBest();
     root.innerHTML = `
       <div class="actions"><button class="btn" id="g-back">Back to tests</button></div>
@@ -538,6 +538,7 @@
             <button class="btn" id="g-flash">Flash cards</button>
             <button class="btn" id="g-learn">Learn the lights</button>
             <button class="btn" id="g-shapes">Learn the shapes</button>
+            <button class="btn" id="g-sounds">Learn the sounds</button>
           </div>
         </div>
       </section>
@@ -550,6 +551,7 @@
     root.querySelector("#g-play").addEventListener("click", startGame);
     root.querySelector("#g-learn").addEventListener("click", () => learn());
     root.querySelector("#g-shapes").addEventListener("click", learnShapes);
+    root.querySelector("#g-sounds").addEventListener("click", learnSounds);
     root.querySelector("#g-flash").addEventListener("click", () => flashSetup());
     window.scrollTo(0, 0);
   }
@@ -978,9 +980,227 @@
     window.scrollTo(0, 0);
   }
 
-  function exit() { state = null; flash = null; root = null; if (onExit) onExit(); }
+  // ---------- Learn the sounds ----------
+  // Patterns: s = short blast (~1 s), L = prolonged blast (4–6 s), d = one distinct bell stroke,
+  // r = rapid bell ringing (5 s), g = gong (5 s), c = continuous sounding.
+  // Played back sped up so a prolonged blast takes 2 seconds instead of 4–6.
+  const SOUNDS = [
+    { g: "intl", p: "s", ctx: "International, vessels in sight", m: "\"I am altering my course to starboard.\"", say: "ONE to the right." },
+    { g: "intl", p: "ss", ctx: "International, vessels in sight", m: "\"I am altering my course to port.\"", say: "TWO to the left." },
+    { g: "intl", p: "sss", ctx: "International, vessels in sight", m: "\"I am operating astern propulsion\" (backing).", say: "THREE in reverse." },
+    { g: "intl", p: "LLs", ctx: "International, narrow channel", m: "\"I intend to overtake you on your starboard side.\"", say: "Two longs to ask, one short = your right side." },
+    { g: "intl", p: "LLss", ctx: "International, narrow channel", m: "\"I intend to overtake you on your port side.\"", say: "Two longs to ask, two shorts = your left side." },
+    { g: "intl", p: "LsLs", ctx: "International, narrow channel", m: "Vessel being overtaken agrees to be passed.", say: "Morse C = \"Certainly.\"" },
+    { g: "inland", p: "s", ctx: "Inland, meeting or crossing within ½ mile", m: "\"I intend to leave you on my PORT side\" (pass port to port).", say: "Inland is about INTENT: ONE = port to port." },
+    { g: "inland", p: "ss", ctx: "Inland, meeting or crossing within ½ mile", m: "\"I intend to leave you on my STARBOARD side\" (pass starboard to starboard).", say: "TWO = starboard to starboard." },
+    { g: "inland", p: "sss", ctx: "Inland, vessels in sight", m: "\"I am operating astern propulsion\" (backing).", say: "THREE in reverse, same as International." },
+    { g: "inland", p: "L", ctx: "Inland, leaving a dock or berth", m: "Power-driven vessel leaving a dock or berth.", say: "One long \"bye-bye.\" Backing out? Add three short." },
+    { g: "both", p: "sssss", ctx: "Any waters, vessels in sight", m: "DANGER / doubt: \"I don't understand what you're doing.\"", say: "FIVE = \"Hey! Hey! Hey! Hey! Hey!\"" },
+    { g: "both", p: "L", ctx: "Any waters, approaching a blind bend", m: "Nearing a bend or obstruction where other vessels may be hidden. Answer it with one prolonged.", say: "One long \"Hello?\" answered by one long \"Hello!\"" },
+    { g: "fog", p: "L", ctx: "Fog, every 2 minutes", m: "Power-driven vessel underway and MAKING WAY.", say: "One long, moving along." },
+    { g: "fog", p: "LL", ctx: "Fog, every 2 minutes", m: "Power-driven vessel underway but STOPPED (not making way).", say: "Two long, stopped and going nowhere." },
+    { g: "fog", p: "Lss", ctx: "Fog, every 2 minutes", m: "NUC, RAM, CBD, sailing, fishing, or towing/pushing (RAM and fishing even at anchor).", say: "No Real Captain Sails Fishing Tugs." },
+    { g: "fog", p: "Lsss", ctx: "Fog, every 2 minutes", m: "Last manned vessel of a tow, right after the tug's signal.", say: "One more short for the tow behind." },
+    { g: "fog", p: "ssss", ctx: "Fog, added to the normal signal", m: "Pilot vessel on duty (identity signal).", say: "FOUR beeps = the pilot's on watch." },
+    { g: "anchor", p: "r", ctx: "Fog, every 1 minute", m: "Vessel AT ANCHOR (under 100 m): rapid bell for 5 seconds.", say: "Anchored = RING every minute." },
+    { g: "anchor", p: "rg", ctx: "Fog, every 1 minute", m: "Vessel at anchor, 100 m or MORE: bell forward, then gong aft.", say: "Big ship = RING then BONG." },
+    { g: "anchor", p: "sLs", ctx: "Fog, vessel at anchor", m: "Anchored vessel warning an approaching vessel: \"I'm right here!\"", say: "Short-LONG-short = Morse R, \"I'm Right here.\"" },
+    { g: "anchor", p: "dddrddd", ctx: "Fog, every 1 minute", m: "Vessel AGROUND: 3 distinct strokes, rapid ringing, 3 distinct strokes.", say: "Ding-ding-ding, ring-a-ling, ding-ding-ding." },
+    { g: "both", p: "c", ctx: "Any waters", m: "DISTRESS: continuous sounding of a fog-signal apparatus.", say: "NONSTOP noise = distress." },
+  ];
+  const SOUND_GROUPS = [
+    ["intl", "Maneuvering signals · International", "These say what you ARE doing. Sounded only when you actually maneuver; they're not answered."],
+    ["inland", "Passing signals · Inland", "These say what you INTEND to do, and the other vessel answers with the same signal (or the danger signal)."],
+    ["both", "Warning and distress · both", "Used anywhere."],
+    ["fog", "Fog signals underway", "Sounded at least every 2 minutes in restricted visibility."],
+    ["anchor", "Fog signals at anchor or aground", "Bells and gongs mean the vessel isn't moving. Sounded at least every 1 minute."],
+  ];
+  const TOKEN = { s: ["short", "short blast"], L: ["long", "prolonged blast"], d: ["ding", "bell stroke"], r: ["roll", "rapid bell"], g: ["gong", "gong"], c: ["cont", "continuous"] };
+  function patternHTML(p, big) {
+    return `<span class="sound-pattern${big ? " big" : ""}" aria-label="${p.split("").map((t) => TOKEN[t][1]).join(", ")}">${p.split("").map((t) => `<span class="snd snd-${TOKEN[t][0]}"></span>`).join("")}</span>`;
+  }
+  function patternWords(p) {
+    const out = []; let i = 0;
+    while (i < p.length) { let j = i; while (j < p.length && p[j] === p[i]) j++; const n = j - i; const w = TOKEN[p[i]][1]; out.push(n > 1 ? `${n} ${w}s` : `1 ${w}`); i = j; }
+    return out.join(", ");
+  }
+
+  let audio = null, playing = null;
+  function ctx() {
+    if (!audio) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; audio = new A(); }
+    if (audio.state === "suspended") audio.resume();
+    return audio;
+  }
+  function horn(ac, t, dur, out) {
+    const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.25, t + 0.04);
+    g.gain.setValueAtTime(0.25, t + dur - 0.06); g.gain.linearRampToValueAtTime(0, t + dur);
+    const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 900;
+    [180, 181.5].forEach((hz) => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz; o.connect(f); o.start(t); o.stop(t + dur); out.push(o); });
+    f.connect(g); g.connect(ac.destination);
+  }
+  function strike(ac, t, base, decay, vol, out) {
+    [1, 2.4, 3.9].forEach((mult, i) => {
+      const o = ac.createOscillator(); o.type = "sine"; o.frequency.value = base * mult;
+      const g = ac.createGain(); g.gain.setValueAtTime(vol / (i + 1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + decay); out.push(o);
+    });
+  }
+  function playPattern(p, btn) {
+    const ac = ctx(); if (!ac) return;
+    stopSound();
+    const out = []; let t = ac.currentTime + 0.05;
+    for (const k of p) {
+      if (k === "s") { horn(ac, t, 0.5, out); t += 0.5 + 0.35; }
+      else if (k === "L") { horn(ac, t, 2.0, out); t += 2.0 + 0.4; }
+      else if (k === "c") { horn(ac, t, 4.5, out); t += 4.7; }
+      else if (k === "d") { strike(ac, t, 880, 0.6, 0.35, out); t += 0.55; }
+      else if (k === "r") { for (let i = 0; i < 14; i++) strike(ac, t + i * 0.13, 880, 0.3, 0.25, out); t += 2.0; }
+      else if (k === "g") { for (let i = 0; i < 6; i++) strike(ac, t + i * 0.35, 210, 0.9, 0.35, out); t += 2.3; }
+    }
+    playing = { out, btn };
+    if (btn) { btn.classList.add("playing"); btn.textContent = "■ Stop"; }
+    playing.timer = setTimeout(stopSound, (t - ac.currentTime) * 1000 + 100);
+  }
+  function stopSound() {
+    if (!playing) return;
+    clearTimeout(playing.timer);
+    playing.out.forEach((o) => { try { o.stop(); } catch (e) { /* already stopped */ } });
+    if (playing.btn && playing.btn.isConnected) { playing.btn.classList.remove("playing"); playing.btn.textContent = "▶ Play"; }
+    playing = null;
+  }
+  function bindPlay(scope) {
+    scope.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (playing && playing.btn === b) { stopSound(); return; }
+      playPattern(b.dataset.play, b);
+    }));
+  }
+
+  function learnSounds() {
+    state = null; flash = null; sq = null; stopSound();
+    root.innerHTML = `
+      <div class="actions"><button class="btn" id="g-home">Back to game</button><button class="btn primary" id="s-quiz">Sound quiz</button></div>
+      <section class="card">
+        <h2>Learn the sounds</h2>
+        <p class="hint">Tap ▶ Play to hear each signal. Playback is sped up: a real short blast is about 1 second and a prolonged blast 4–6 seconds.</p>
+        <div class="sound-key">
+          <span>${patternHTML("s")} short</span><span>${patternHTML("L")} prolonged</span>
+          <span>${patternHTML("d")} bell stroke</span><span>${patternHTML("r")} rapid bell</span><span>${patternHTML("g")} gong</span>
+        </div>
+      </section>
+      ${SOUND_GROUPS.map(([g, title, note]) => `
+        <section class="card">
+          <h2>${esc(title)}</h2>
+          <p class="hint">${esc(note)}</p>
+          <ul class="sound-list">${SOUNDS.filter((x) => x.g === g).map((x) => `
+            <li class="sound-row">
+              <div class="sound-top">${patternHTML(x.p, true)}<button type="button" class="link-btn" data-play="${x.p}">▶ Play</button></div>
+              <strong>${esc(x.m)}</strong>
+              <span class="hint">${esc(x.ctx)} · ${esc(patternWords(x.p))}</span>
+              <span class="trick"><span class="label">Remember</span> ${esc(x.say)}</span>
+            </li>`).join("")}</ul>
+        </section>`).join("")}`;
+    root.querySelector("#g-home").addEventListener("click", () => { stopSound(); home(); });
+    root.querySelector("#s-quiz").addEventListener("click", startSoundQuiz);
+    bindPlay(root);
+    window.scrollTo(0, 0);
+  }
+
+  // Sound quiz: hear (and see) a signal, pick what it means; or read a meaning, pick the signal.
+  let sq = null;
+  function soundRound() {
+    for (let tries = 0; tries < 50; tries++) {
+      const x = pick(SOUNDS);
+      const others = shuffle(SOUNDS.filter((o) => o !== x && o.p !== x.p));
+      const opts = [];
+      const type = Math.random() < 0.6 ? "meaning" : "pattern";
+      for (const o of others) {
+        if (opts.length === 3) break;
+        if (type === "meaning" && opts.some((y) => y.m === o.m)) continue;
+        if (type === "pattern" && opts.some((y) => y.p === o.p)) continue;
+        opts.push(o);
+      }
+      if (opts.length < 3) continue;
+      const options = shuffle([x, ...opts]);
+      return { x, type, options, answer: options.indexOf(x) };
+    }
+    return null;
+  }
+  function startSoundQuiz() {
+    stopSound();
+    const rounds = []; let last = null;
+    while (rounds.length < 10) { const r = soundRound(); if (r && r.x !== last) { rounds.push(r); last = r.x; } }
+    sq = { rounds, i: 0, picks: [], score: 0 };
+    soundQuizRound();
+  }
+  function soundQuizRound() {
+    const r = sq.rounds[sq.i], picked = sq.picks[sq.i], done = picked != null;
+    const cls = (i) => "choice" + (done ? (i === r.answer ? " right" : i === picked ? " wrong" : "") : "");
+    const body = r.type === "meaning"
+      ? `<p class="question"><b>${esc(r.x.ctx)}.</b> You hear this signal. What does it mean?</p>
+         <div class="sound-top center">${patternHTML(r.x.p, true)}<button type="button" class="btn" data-play="${r.x.p}">▶ Play</button></div>
+         <div class="choices">${r.options.map((o, i) => `<button class="${cls(i)}" data-s="${i}" ${done ? "disabled" : ""}><span class="key">${"ABCD"[i]}</span><span class="txt">${esc(o.m)}</span></button>`).join("")}${notSureBtn(done, picked).replace('data-g="9"', 'data-s="9"')}</div>`
+      : `<p class="question">Which signal means: <b>${esc(r.x.m)}</b> <span class="hint">(${esc(r.x.ctx)})</span></p>
+         <div class="choices">${r.options.map((o, i) => `<button class="${cls(i)}" data-s="${i}" ${done ? "disabled" : ""}><span class="key">${"ABCD"[i]}</span><span class="txt">${patternHTML(o.p, true)} <span class="hint">${esc(patternWords(o.p))}</span></span></button>`).join("")}${notSureBtn(done, picked).replace('data-g="9"', 'data-s="9"')}</div>
+`;
+    const fb = done ? `<div class="feedback ${picked === r.answer ? "right" : "wrong"}" role="status">
+        <strong>${picked === r.answer ? "Correct" : picked === 9 ? "Not sure · marked incorrect" : "Not quite"}</strong>
+        <p>${patternHTML(r.x.p)} <b>${esc(patternWords(r.x.p))}</b> = ${esc(r.x.m)}</p>
+        <p class="trick"><span class="label">Remember</span> ${esc(r.x.say)}</p>
+      </div>` : "";
+    root.innerHTML = `
+      <div class="progress"><div class="progress-row"><span class="label">Sound ${sq.i + 1} of 10</span><span class="label">Score ${sq.score}</span></div>
+        <div class="bar"><div style="width:${((sq.i + (done ? 1 : 0)) / 10) * 100}%"></div></div></div>
+      <section class="card game-card">
+        ${body}${fb}
+        <div class="nav"><button class="btn ghost" id="s-quit">Quit</button>
+          ${done ? `<button class="btn primary" id="s-next">${sq.i === 9 ? "See score" : "Next sound"}</button>` : ""}</div>
+      </section>`;
+    bindPlay(root);
+    root.querySelectorAll("[data-s]").forEach((b) => b.addEventListener("click", () => soundAnswer(Number(b.dataset.s))));
+    root.querySelector("#s-quit").addEventListener("click", learnSounds);
+    const nx = root.querySelector("#s-next"); if (nx) nx.addEventListener("click", soundNext);
+    if (!done && r.type === "meaning") { const pb = root.querySelector("[data-play]"); if (pb) playPattern(r.x.p, pb); }
+  }
+  function soundAnswer(i) {
+    if (!sq || sq.picks[sq.i] != null) return;
+    stopSound();
+    sq.picks[sq.i] = i;
+    if (i === sq.rounds[sq.i].answer) sq.score++;
+    soundQuizRound();
+  }
+  function soundNext() {
+    if (!sq || sq.picks[sq.i] == null) return;
+    stopSound();
+    if (sq.i === 9) {
+      const s = sq.score;
+      root.innerHTML = `<section class="card"><h2>Sound quiz done</h2>
+        <div class="score"><div class="big ${s >= 9 ? "pass" : "fail"}">${s}/10</div>
+        <div class="meta"><span>${s === 10 ? "Perfect. You know your whistles." : s >= 7 ? "Good ear. Review the ones you missed." : "Keep listening. The Learn the sounds page helps."}</span></div></div>
+        <div class="actions"><button class="btn primary" id="s-again">Play again</button><button class="btn" id="s-learn">Learn the sounds</button><button class="btn ghost" id="g-home">Game menu</button></div></section>`;
+      sq = null;
+      root.querySelector("#s-again").addEventListener("click", startSoundQuiz);
+      root.querySelector("#s-learn").addEventListener("click", learnSounds);
+      root.querySelector("#g-home").addEventListener("click", home);
+      return;
+    }
+    sq.i++;
+    soundQuizRound();
+    window.scrollTo(0, 0);
+  }
+
+  function exit() { state = null; flash = null; sq = null; stopSound(); root = null; if (onExit) onExit(); }
 
   document.addEventListener("keydown", (e) => {
+    if (sq && root && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const k = e.key.toUpperCase(), li = "ABCD".indexOf(k);
+      if (li >= 0) { soundAnswer(li); e.preventDefault(); }
+      else if (/^[1-4]$/.test(k)) { soundAnswer(Number(k) - 1); e.preventDefault(); }
+      else if (k === "N") { soundAnswer(9); e.preventDefault(); }
+      else if (e.key === "Enter") { soundNext(); e.preventDefault(); }
+      else if (k === "P") { const b = root.querySelector("[data-play]"); if (b) b.click(); }
+      return;
+    }
     if (flash && root && !e.metaKey && !e.ctrlKey && !e.altKey) {
       if (e.key === " " || e.key === "Enter") {
         if (!flash.flipped) { flashFlip(); e.preventDefault(); }
@@ -1004,6 +1224,7 @@
     open(container, back) { root = container; onExit = back; home(); },
     preview(id, view) { const v = byId.get(id); return v ? picture(v, view || "ahead", { aria: v.name }) : ""; },
     // Exposed for checks.
+    _sounds: SOUNDS, _soundRound: () => soundRound(),
     _vessels: VESSELS, _lightsFor: lightsFor, _signature: signature, _makeRound: makeRound,
   };
 })();

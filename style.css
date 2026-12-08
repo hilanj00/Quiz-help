@@ -375,6 +375,28 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .combo-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .combo-row:last-child { border-bottom: 0; }
 .combo-row span:last-child { font-weight: 600; }
+/* Sounds */
+.sound-pattern { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; flex-wrap: wrap; }
+.snd { display: inline-block; height: 10px; border-radius: 5px; background: var(--ink); }
+.snd-short { width: 10px; }
+.snd-long { width: 38px; }
+.snd-cont { width: 90px; background: repeating-linear-gradient(90deg, var(--ink) 0 14px, transparent 14px 18px); }
+.snd-ding { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); }
+.snd-roll { width: 44px; height: 10px; background: repeating-linear-gradient(90deg, var(--amber) 0 4px, transparent 4px 7px); border-radius: 2px; }
+.snd-gong { width: 18px; height: 18px; border-radius: 50%; border: 4px solid var(--amber); background: transparent; }
+.sound-pattern.big .snd { height: 14px; }
+.sound-pattern.big .snd-short, .sound-pattern.big .snd-ding { width: 14px; }
+.sound-pattern.big .snd-long { width: 54px; }
+.sound-pattern.big .snd-roll { width: 60px; }
+.sound-pattern.big .snd-gong { width: 24px; height: 24px; }
+.sound-key { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; color: var(--muted); }
+.sound-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.sound-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sound-row { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.sound-row .hint { margin: 0; font-size: 0.82rem; }
+.sound-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 28px; }
+.sound-top.center { justify-content: center; gap: 18px; padding: 10px 0; }
+[data-play].playing { background: var(--accent); color: var(--accent-ink); }
 .flashcard {
   font: inherit; color: var(--ink); text-align: left; cursor: pointer; width: 100%;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;

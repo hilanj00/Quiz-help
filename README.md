@@ -34,7 +34,8 @@ in yet.
 ## Lights & Shapes game
 
 `game.js` draws each vessel's lights (from ahead, both sides and astern) and day shapes, with a
-Learn deck and quick 10-round games. Vessel patterns and sayings are in the `VESSELS` list at the top.
+Learn deck and quick 10-round games, plus Learn the sounds (whistle, bell and gong signals you
+can play, in `SOUNDS`) and a sound quiz. Vessel patterns and sayings are in the `VESSELS` list at the top.
 
 ## Subjects
 
