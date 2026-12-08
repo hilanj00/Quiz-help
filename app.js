@@ -22,6 +22,7 @@
         answer: LETTERS.indexOf(answer),
         diagram: !!flags.diagram,
         bookDiagram: flags.bookDiagram || "",
+        exam: !!sec.exam,
         diagrams: window.BookDiagrams ? window.BookDiagrams.numbersIn(text) : [],
         fromRules: flags.src === "rules",
         note: flags.note || "",
@@ -133,8 +134,11 @@
     }
     return a;
   }
+  // Exam mode only uses the book's sample exams (sections marked exam: true) when a subject has them.
+  const examOnly = (subjectId) => settings.mode === "exam" && window.QUIZ_SECTIONS.some((s) => s.subject === subjectId && s.exam);
   function pool() {
-    return bank.filter((q) => q.section.subject === settings.subject && settings.sections.includes(q.section.id) && drawable(q));
+    const only = examOnly(settings.subject);
+    return bank.filter((q) => q.section.subject === settings.subject && settings.sections.includes(q.section.id) && drawable(q) && (!only || q.exam));
   }
 
   // ---------- Tips ----------
@@ -253,7 +257,7 @@
     setWide(false);
     updateHeader();
     const sub = subject();
-    const sections = subjectSections(sub.id);
+    const sections = subjectSections(sub.id).filter((x) => !examOnly(sub.id) || x.exam);
     const subjectTabs = `<nav class="subjects" aria-label="Subject">${SUBJECTS.map((x) => {
       const n = subjectCount(x.id);
       return `<button type="button" class="subject" data-subject="${x.id}" aria-pressed="${x.id === sub.id}">
@@ -334,7 +338,7 @@
           <div class="field">
             <span class="label">Mode</span>
             <div class="seg">${seg("mode", [["practice", "Practice"], ["exam", "Exam"]])}</div>
-            <p class="hint">${settings.mode === "practice" ? "See the answer after each question." : "Answers are revealed at the end."}</p>
+            <p class="hint">${settings.mode === "practice" ? "See the answer after each question." : examOnly(sub.id) ? "Only the book's sample exams. Answers are revealed at the end." : "Answers are revealed at the end."}</p>
           </div>
           <div class="field">
             <span class="label">Questions</span>
@@ -377,7 +381,15 @@
       persistSettings(); renderSetup();
     });
     app.querySelectorAll("[data-mode]").forEach((el) => el.addEventListener("click", () => {
-      settings.mode = el.dataset.mode; persistSettings(); renderSetup();
+      const wasExam = settings.mode === "exam";
+      settings.mode = el.dataset.mode;
+      if (settings.mode === "exam" && !wasExam && examOnly(settings.subject)) {
+        settings.count = "all";
+        // Make sure the sample exams are ticked when switching to Exam mode.
+        const ex = subjectSections(settings.subject).filter((x) => x.exam).map((x) => x.id);
+        if (!ex.some((id) => settings.sections.includes(id))) settings.sections.push(...ex);
+      }
+      persistSettings(); renderSetup();
     }));
     app.querySelectorAll("[data-count]").forEach((el) => el.addEventListener("click", () => {
       settings.count = el.dataset.count; persistSettings(); renderSetup();

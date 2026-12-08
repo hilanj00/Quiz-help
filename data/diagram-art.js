@@ -79,6 +79,9 @@
     42: V({ vessels: [
       { label: "A", x: 70, y: 55, hdg: 0, kind: "tug" },
       { label: "B", x: 190, y: 165, hdg: -90, kind: "tug" } ] }),
+    38: V({ vessels: [
+      { label: "B", x: 235, y: 55, hdg: 150 },
+      { label: "A", x: 130, y: 145, hdg: 180 } ] }),
     43: V({ vessels: [
       { label: "", x: 60, y: 110, hdg: 0, kind: "sail", boom: "port", size: 0.7 },
       { label: "", x: 245, y: 110, hdg: 0, kind: "tug", barge: "astern", size: 0.8 } ] }),
@@ -266,7 +269,7 @@
 
   // Diagram numbers a question refers to ("DIAGRAM 30", "See diagram 86").
   function numbersIn(text) {
-    return [...new Set([...String(text).matchAll(/diagram\s*(\d+)/gi)].map((m) => Number(m[1])))];
+    return [...new Set([...String(text).matchAll(/(?:diagram|illustration)\s*(\d+)/gi)].map((m) => Number(m[1])))];
   }
 
   window.BookDiagrams = { render, numbersIn, has: (n) => !!DIAGRAMS[n], all: () => Object.keys(DIAGRAMS).map(Number) };

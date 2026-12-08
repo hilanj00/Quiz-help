@@ -45,6 +45,11 @@ Navigation General has the 50-question Sample Navigation General Exam with the b
 (`data/nav-general.js`). To add more, add sections to
 `data/deck-safety.js`, `data/nav-general.js` and `data/deck-general.js` with the matching `subject`.
 
+## Sample exams
+
+`data/sample-exams.js` holds the book's Sample Rules of the Road Exams 1 and 2 (50 and 49 questions,
+book keys). They're marked `exam: true`: in Exam mode the Rules of the Road tab lists only these.
+
 ## Adding questions
 
 Each question is one line in a `data/*.js` file:
