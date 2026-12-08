@@ -426,6 +426,39 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .fam-index a:hover { border-color: var(--accent); }
 .sound-meaning { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
 .sound-top .hint { flex: 1; min-width: 0; }
+/* Sound charts */
+.sound-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }
+.sound-steps li { display: list-item; }
+.sound-steps li > b, .sound-steps li > span { display: block; margin-top: 3px; }
+.sound-steps li::marker { font-weight: 700; color: var(--accent); }
+.sound-steps a { color: var(--accent); font-weight: 600; }
+.chart .fam-rule { margin: 0; }
+.chart-sub { margin: 4px 0 0; font: 600 1rem var(--font-body); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.compare-col { border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; min-width: 0; }
+.compare-col.intl, .chart-cell.intl { background: var(--accent-soft, var(--bg)); border: 1px solid var(--accent); }
+.compare-col.inland, .chart-cell.inland { background: var(--amber-soft); border: 1px solid var(--amber); }
+.chart-rows { display: flex; flex-direction: column; gap: 10px; }
+.chart-row { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.chart-sig { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chart-words { flex: 1; min-width: 0; font-size: 0.85rem; color: var(--muted); }
+.chart-cells { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.chart-cells.two { grid-template-columns: 1fr 1fr; }
+.chart-cell { border-radius: 8px; padding: 8px 10px; font-size: 0.92rem; line-height: 1.4; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.chart-cell.both { background: var(--bg); border: 1px solid var(--line); }
+.cell-tag { font: 600 0.68rem var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.compare-col.intl .cell-tag, .chart-cell.intl .cell-tag { color: var(--accent); }
+.compare-col.inland .cell-tag, .chart-cell.inland .cell-tag { color: var(--amber); }
+.chart-sub .cell-tag { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.chart-sub .cell-tag.bell { border-color: var(--amber); color: var(--amber); }
+.chart-say { font-size: 0.88rem; }
+.chart-say .label { color: var(--amber); font-weight: 600; margin-right: 6px; }
+.chart-note { border-left: 4px solid var(--amber); background: var(--amber-soft); border-radius: 6px; padding: 8px 10px; font-size: 0.9rem; }
+.equip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.equip > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.equip b { font: 700 1.2rem var(--font-display); }
+.equip span { font-size: 0.82rem; color: var(--muted); }
+@media (max-width: 380px) { .compare, .chart-cells.two { grid-template-columns: 1fr; } }
 .flashcard {
   font: inherit; color: var(--ink); text-align: left; cursor: pointer; width: 100%;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
@@ -5959,32 +5992,6 @@ Object.assign(window.MNEMONIC_WHY = window.MNEMONIC_WHY || {}, {
   ];
   // Sounds are taught in "families": the kind of sound tells you the kind of message.
   // Each family lists which SOUNDS belong to it (by pattern and context), in teaching order.
-  const SOUND_FAMILIES = [
-    { key: "short", title: "Short blasts = steering talk", icon: "s",
-      rule: "Count the shorts: ONE to the right, TWO to the left, THREE in reverse, FIVE = \"Hey! What are you doing?\"",
-      note: "International says what you ARE doing (no answer needed). Inland says what you INTEND, and the other vessel answers with the same signal.",
-      rows: [["s"], ["ss"], ["sss"], ["sssss"]] },
-    { key: "long", title: "One long blast = \"Here I come\"", icon: "L",
-      rule: "A single prolonged blast announces you when others can't see you coming.",
-      note: "Around a blind bend (answered with one long), backing out of a dock (Inland), and moving through fog.",
-      rows: [["L", "Any waters, approaching a blind bend"], ["L", "Inland, leaving a dock or berth"], ["L", "Fog, every 2 minutes"]] },
-    { key: "fog", title: "Fog ladder = start with LONG, add SHORTS", icon: "Lss",
-      rule: "One long, moving along. Two long, going nowhere. Long-short-short, special case. One more short for the tow behind.",
-      note: "Underway in fog, sounded at least every 2 minutes. Each step down the ladder is a vessel that can maneuver less.",
-      rows: [["L", "Fog, every 2 minutes"], ["LL"], ["Lss"], ["Lsss"], ["ssss"]] },
-    { key: "channel", title: "Two longs = \"May I pass?\" (narrow channel)", icon: "LLs",
-      rule: "Two longs to ASK. Then count the shorts for the side: 1 = your right, 2 = your left. Agree with Morse C: \"Certainly.\"",
-      note: "International only. Inland uses the ordinary 1 and 2 short signals for overtaking.",
-      rows: [["LLs"], ["LLss"], ["LsLs"]] },
-    { key: "bells", title: "Bells and gongs = not moving", icon: "r",
-      rule: "Whistles mean moving, BELLS mean parked. Anchored = ring. Big ship = ring then bong. Aground = ding-ding-ding, ring, ding-ding-ding.",
-      note: "Anchored or aground, sounded at least every 1 minute. An anchored ship may add short-LONG-short to warn someone getting close.",
-      rows: [["r"], ["rg"], ["dddrddd"], ["sLs"]] },
-    { key: "help", title: "Nonstop = HELP", icon: "c",
-      rule: "A horn that never stops means distress.",
-      note: "Continuous sounding of any fog-signal apparatus is a distress signal.",
-      rows: [["c"]] },
-  ];
   const TOKEN = { s: ["short", "short blast"], L: ["long", "prolonged blast"], d: ["ding", "bell stroke"], r: ["roll", "rapid bell"], g: ["gong", "gong"], c: ["cont", "continuous"] };
   function patternHTML(p, big) {
     return `<span class="sound-pattern${big ? " big" : ""}" aria-label="${p.split("").map((t) => TOKEN[t][1]).join(", ")}">${p.split("").map((t) => `<span class="snd snd-${TOKEN[t][0]}"></span>`).join("")}</span>`;
@@ -6046,41 +6053,126 @@ Object.assign(window.MNEMONIC_WHY = window.MNEMONIC_WHY || {}, {
     }));
   }
 
+  // ----- Sound chart data -----
+  // In sight of each other (Rule 34): [pattern, International, Inland, same-in-both note]
+  const SIGHT_ROWS = [
+    ["s", "I AM turning to STARBOARD.", "I INTEND to leave you on my PORT side (pass port to port). Other vessel answers with 1 short.", "", "ONE to the right / One = port-to-port"],
+    ["ss", "I AM turning to PORT.", "I INTEND to leave you on my STARBOARD side (pass starboard to starboard). Other vessel answers with 2 short.", "", "TWO to the left / Two = starboard-to-starboard"],
+    ["sss", "", "", "I am operating ASTERN propulsion (backing).", "THREE in reverse"],
+    ["sssss", "", "", "DANGER / DOUBT: \"I don't understand what you're doing.\" Either vessel. International: MAY sound. Inland: MUST sound when in doubt.", "FIVE = \"Hey! Hey! Hey! Hey! Hey!\""],
+    ["L", "Nearing a BLIND BEND. Answer with 1 prolonged.", "Nearing a blind bend, OR leaving a DOCK or berth (add 3 short if backing out).", "", "One long \"Hello?\""],
+    ["LLs", "Narrow channel: \"I want to OVERTAKE you on your STARBOARD side.\"", "Not used. Inland overtaking uses 1 short (pass on her starboard side).", "", "Two longs ASK, 1 short = your right"],
+    ["LLss", "Narrow channel: \"I want to OVERTAKE you on your PORT side.\"", "Not used. Inland overtaking uses 2 short (pass on her port side).", "", "Two longs ASK, 2 shorts = your left"],
+    ["LsLs", "Being overtaken: \"I AGREE, go ahead.\"", "Not used. Inland agrees by sounding the SAME signal back.", "", "Morse C = \"Certainly\""],
+  ];
+  // Fog (Rule 35), same in International and Inland. [pattern, who, sound maker, how often, extra]
+  const FOG_MOVING = [
+    ["L", "Power-driven vessel MAKING WAY (moving through the water)", "1 long, moving along"],
+    ["LL", "Power-driven vessel underway but STOPPED (dead in the water)", "2 long, going nowhere"],
+    ["Lss", "Special vessels: NUC, RAM, CBD (Intl only), SAILING, FISHING, TOWING or PUSHING", "No Real Captain Sails Fishing Tugs"],
+    ["Lsss", "LAST manned vessel of a tow, sounded right after the tug", "One more short for the tow behind"],
+    ["ssss", "PILOT vessel on duty, added after its normal signal", "Four beeps = pilot on watch"],
+  ];
+  const FOG_PARKED = [
+    ["r", "ANCHORED, under 100 m: ring the bell rapidly for 5 seconds", "Anchored = RING"],
+    ["rg", "ANCHORED, 100 m or more: bell FORWARD 5 s, then gong AFT 5 s", "Big ship = RING then BONG"],
+    ["dddrddd", "AGROUND: 3 separate strokes, rapid bell, 3 separate strokes (add the gong if 100 m+)", "Ding-ding-ding, ring, ding-ding-ding"],
+    ["sLs", "ANCHORED and someone is getting close: optional WHISTLE warning", "Short-LONG-short = \"I'm Right here\""],
+  ];
+
+  function chartPattern(p) {
+    return `<div class="chart-sig">${patternHTML(p, true)}<span class="chart-words">${esc(patternWords(p))}</span><button type="button" class="link-btn" data-play="${p}">▶ Play</button></div>`;
+  }
+
   function learnSounds() {
     state = null; flash = null; sq = null; stopSound();
-    const matches = (p, ctxFilter) => SOUNDS.filter((x) => x.p === p && (!ctxFilter || x.ctx === ctxFilter));
-    const famCard = (f, n) => `
-      <section class="card sound-family" id="fam-${f.key}">
-        <div class="fam-head"><span class="fam-num">${n}</span><h2>${esc(f.title)}</h2></div>
-        <p class="fam-rule">${esc(f.rule)}</p>
-        <p class="hint">${esc(f.note)}</p>
-        <ul class="sound-list">${f.rows.map(([p, c]) => {
-          const ms = matches(p, c);
-          return `<li class="sound-row">
-            <div class="sound-top">${patternHTML(p, true)}<span class="hint">${esc(patternWords(p))}</span><button type="button" class="link-btn" data-play="${p}">▶ Play</button></div>
-            ${ms.map((x) => `<div class="sound-meaning"><span class="tag">${esc(x.ctx)}</span><strong>${esc(x.m)}</strong></div>`).join("")}
-            <span class="trick"><span class="label">Remember</span> ${esc(ms[0].say)}</span>
-          </li>`;
-        }).join("")}</ul>
-      </section>`;
+    const sightRows = SIGHT_ROWS.map(([p, intl, inland, both, say]) => `
+      <div class="chart-row">
+        ${chartPattern(p)}
+        ${both
+          ? `<div class="chart-cells"><div class="chart-cell both"><span class="cell-tag">Both</span>${esc(both)}</div></div>`
+          : `<div class="chart-cells two"><div class="chart-cell intl"><span class="cell-tag">International</span>${esc(intl)}</div><div class="chart-cell inland"><span class="cell-tag">Inland</span>${esc(inland)}</div></div>`}
+        <div class="chart-say"><span class="label">Remember</span> ${esc(say)}</div>
+      </div>`).join("");
+    const fogRows = (rows) => rows.map(([p, who, say]) => `
+      <div class="chart-row">
+        ${chartPattern(p)}
+        <div class="chart-cells"><div class="chart-cell both">${esc(who)}</div></div>
+        <div class="chart-say"><span class="label">Remember</span> ${esc(say)}</div>
+      </div>`).join("");
+
     root.innerHTML = `
       <div class="actions"><button class="btn" id="g-home">Back to game</button><button class="btn primary" id="s-quiz">Sound quiz</button></div>
+
       <section class="card">
         <h2>Learn the sounds</h2>
-        <p>Every signal belongs to one of six families. Learn the family and you can work out the signal.</p>
-        <ol class="fam-index">${SOUND_FAMILIES.map((f) => `<li><a href="#fam-${f.key}" data-jump="fam-${f.key}">${patternHTML(f.icon)} <span>${esc(f.title)}</span></a></li>`).join("")}</ol>
+        <p>Answer three questions and you'll know which chart to use.</p>
+        <ol class="sound-steps">
+          <li><b>Can you SEE each other?</b>
+            <span><b>Yes</b> → <a href="#chart-sight" data-jump="chart-sight">Chart 1: Maneuvering and warning</a> (short blasts, Rule 34).</span>
+            <span><b>No, it's foggy</b> → <a href="#chart-fog" data-jump="chart-fog">Chart 2: Fog signals</a> (Rule 35).</span></li>
+          <li><b>In fog: moving or parked?</b>
+            <span><b>Underway</b> → the <b>WHISTLE</b>, every <b>2 minutes</b>.</span>
+            <span><b>Anchored or aground</b> → the <b>BELL</b> (plus a <b>GONG</b> on ships 100 m+), every <b>1 minute</b>.</span></li>
+          <li><b>International or Inland?</b>
+            <span>Only matters in <b>Chart 1</b>. Fog signals are the same in both.</span></li>
+        </ol>
         <div class="sound-key">
-          <span>${patternHTML("s")} short (1 s)</span><span>${patternHTML("L")} prolonged (4–6 s)</span>
-          <span>${patternHTML("d")} bell stroke</span><span>${patternHTML("r")} rapid bell</span><span>${patternHTML("g")} gong</span>
+          <span>${patternHTML("s")} short blast, about 1 s</span><span>${patternHTML("L")} prolonged blast, 4–6 s</span>
+          <span>${patternHTML("d")} single bell stroke</span><span>${patternHTML("r")} rapid bell, 5 s</span><span>${patternHTML("g")} gong, 5 s</span>
         </div>
-        <p class="hint">Tap ▶ Play to hear a signal. Playback is sped up so a prolonged blast takes 2 seconds.</p>
+        <p class="hint">▶ Play is sped up: a prolonged blast plays for 2 seconds.</p>
       </section>
-      ${SOUND_FAMILIES.map((f, i) => famCard(f, i + 1)).join("")}`;
+
+      <section class="card chart" id="chart-sight">
+        <div class="fam-head"><span class="fam-num">1</span><h2>In sight of each other: whistle signals</h2></div>
+        <div class="compare">
+          <div class="compare-col intl"><span class="cell-tag">International</span>
+            <b>Says what you ARE DOING.</b>
+            <span>Sound it only when you actually change course or back down.</span>
+            <span>Not answered.</span>
+            <span>Light signal: white.</span></div>
+          <div class="compare-col inland"><span class="cell-tag">Inland</span>
+            <b>Says what you INTEND to do.</b>
+            <span>Used when meeting, crossing or overtaking within ½ mile, even with no course change.</span>
+            <span>The other vessel ANSWERS with the same signal (or 5 short if she disagrees).</span>
+            <span>A radio agreement can replace the whistles.</span>
+            <span>Light signal: white or yellow.</span></div>
+        </div>
+        <div class="chart-rows">${sightRows}</div>
+      </section>
+
+      <section class="card chart" id="chart-fog">
+        <div class="fam-head"><span class="fam-num">2</span><h2>Fog: who is out there?</h2></div>
+        <p class="fam-rule">Moving = WHISTLE every 2 minutes. Parked = BELL every 1 minute.</p>
+        <p class="hint">Same in International and Inland. Every underway signal starts with a LONG blast, and each extra short means a vessel that can maneuver less.</p>
+        <h3 class="chart-sub"><span class="cell-tag">Whistle</span> Underway · every 2 minutes</h3>
+        <div class="chart-rows">${fogRows(FOG_MOVING)}</div>
+        <h3 class="chart-sub"><span class="cell-tag bell">Bell and gong</span> Anchored or aground · every 1 minute</h3>
+        <div class="chart-rows">${fogRows(FOG_PARKED)}</div>
+        <div class="chart-note"><b>Watch out:</b> a vessel <b>RAM or fishing at anchor</b> does NOT ring the bell. She keeps sounding her whistle (long-short-short) every 2 minutes.</div>
+        <div class="chart-note"><b>Small boats:</b> under 12 m may use any efficient sound every 2 minutes instead. Inland, under 20 m in a special anchorage area: no fog signal needed.</div>
+      </section>
+
+      <section class="card chart">
+        <div class="fam-head"><span class="fam-num">3</span><h2>Who has which sound maker, and distress</h2></div>
+        <div class="equip">
+          <div><b>12 m+</b><span>Whistle</span></div>
+          <div><b>20 m+</b><span>Whistle + bell</span></div>
+          <div><b>100 m+</b><span>Whistle + bell + gong</span></div>
+        </div>
+        <p class="fam-rule">"Whistle at TWELVE, bell at TWENTY, gong at a HUNDRED."</p>
+        <div class="chart-rows"><div class="chart-row">
+          ${chartPattern("c")}
+          <div class="chart-cells"><div class="chart-cell both"><span class="cell-tag">Both</span>DISTRESS: a fog horn sounding nonstop.</div></div>
+          <div class="chart-say"><span class="label">Remember</span> Nonstop noise = HELP.</div>
+        </div></div>
+      </section>`;
     root.querySelector("#g-home").addEventListener("click", () => { stopSound(); home(); });
     root.querySelector("#s-quiz").addEventListener("click", startSoundQuiz);
-    root.querySelectorAll("[data-jump]").forEach((a) => a.addEventListener("click", (e) => {
+    root.querySelectorAll("[data-jump]").forEach((el) => el.addEventListener("click", (e) => {
       e.preventDefault();
-      const t = root.querySelector("#" + a.dataset.jump);
+      const t = root.querySelector("#" + el.dataset.jump);
       if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     bindPlay(root);
