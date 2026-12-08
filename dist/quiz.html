@@ -408,6 +408,24 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); ou
 .sound-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 28px; }
 .sound-top.center { justify-content: center; gap: 18px; padding: 10px 0; }
 [data-play].playing { background: var(--accent); color: var(--accent-ink); }
+.fam-head { display: flex; align-items: center; gap: 10px; }
+.fam-num {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-ink); font: 700 1rem var(--font-display);
+}
+.fam-rule { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.15rem; line-height: 1.3; }
+.sound-family .hint { margin: 0; }
+.fam-index { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; counter-reset: fam; }
+.fam-index li { counter-increment: fam; }
+.fam-index a {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+  color: var(--ink); text-decoration: none; font-weight: 600;
+}
+.fam-index a::before { content: counter(fam); font: 700 0.9rem var(--font-mono); color: var(--accent); width: 14px; }
+.fam-index a .sound-pattern { min-width: 92px; flex-wrap: nowrap; }
+.fam-index a:hover { border-color: var(--accent); }
+.sound-meaning { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.sound-top .hint { flex: 1; min-width: 0; }
 .flashcard {
   font: inherit; color: var(--ink); text-align: left; cursor: pointer; width: 100%;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
@@ -5939,12 +5957,33 @@ Object.assign(window.MNEMONIC_WHY = window.MNEMONIC_WHY || {}, {
     { g: "anchor", p: "dddrddd", ctx: "Fog, every 1 minute", m: "Vessel AGROUND: 3 distinct strokes, rapid ringing, 3 distinct strokes.", say: "Ding-ding-ding, ring-a-ling, ding-ding-ding." },
     { g: "both", p: "c", ctx: "Any waters", m: "DISTRESS: continuous sounding of a fog-signal apparatus.", say: "NONSTOP noise = distress." },
   ];
-  const SOUND_GROUPS = [
-    ["intl", "Maneuvering signals · International", "These say what you ARE doing. Sounded only when you actually maneuver; they're not answered."],
-    ["inland", "Passing signals · Inland", "These say what you INTEND to do, and the other vessel answers with the same signal (or the danger signal)."],
-    ["both", "Warning and distress · both", "Used anywhere."],
-    ["fog", "Fog signals underway", "Sounded at least every 2 minutes in restricted visibility."],
-    ["anchor", "Fog signals at anchor or aground", "Bells and gongs mean the vessel isn't moving. Sounded at least every 1 minute."],
+  // Sounds are taught in "families": the kind of sound tells you the kind of message.
+  // Each family lists which SOUNDS belong to it (by pattern and context), in teaching order.
+  const SOUND_FAMILIES = [
+    { key: "short", title: "Short blasts = steering talk", icon: "s",
+      rule: "Count the shorts: ONE to the right, TWO to the left, THREE in reverse, FIVE = \"Hey! What are you doing?\"",
+      note: "International says what you ARE doing (no answer needed). Inland says what you INTEND, and the other vessel answers with the same signal.",
+      rows: [["s"], ["ss"], ["sss"], ["sssss"]] },
+    { key: "long", title: "One long blast = \"Here I come\"", icon: "L",
+      rule: "A single prolonged blast announces you when others can't see you coming.",
+      note: "Around a blind bend (answered with one long), backing out of a dock (Inland), and moving through fog.",
+      rows: [["L", "Any waters, approaching a blind bend"], ["L", "Inland, leaving a dock or berth"], ["L", "Fog, every 2 minutes"]] },
+    { key: "fog", title: "Fog ladder = start with LONG, add SHORTS", icon: "Lss",
+      rule: "One long, moving along. Two long, going nowhere. Long-short-short, special case. One more short for the tow behind.",
+      note: "Underway in fog, sounded at least every 2 minutes. Each step down the ladder is a vessel that can maneuver less.",
+      rows: [["L", "Fog, every 2 minutes"], ["LL"], ["Lss"], ["Lsss"], ["ssss"]] },
+    { key: "channel", title: "Two longs = \"May I pass?\" (narrow channel)", icon: "LLs",
+      rule: "Two longs to ASK. Then count the shorts for the side: 1 = your right, 2 = your left. Agree with Morse C: \"Certainly.\"",
+      note: "International only. Inland uses the ordinary 1 and 2 short signals for overtaking.",
+      rows: [["LLs"], ["LLss"], ["LsLs"]] },
+    { key: "bells", title: "Bells and gongs = not moving", icon: "r",
+      rule: "Whistles mean moving, BELLS mean parked. Anchored = ring. Big ship = ring then bong. Aground = ding-ding-ding, ring, ding-ding-ding.",
+      note: "Anchored or aground, sounded at least every 1 minute. An anchored ship may add short-LONG-short to warn someone getting close.",
+      rows: [["r"], ["rg"], ["dddrddd"], ["sLs"]] },
+    { key: "help", title: "Nonstop = HELP", icon: "c",
+      rule: "A horn that never stops means distress.",
+      note: "Continuous sounding of any fog-signal apparatus is a distress signal.",
+      rows: [["c"]] },
   ];
   const TOKEN = { s: ["short", "short blast"], L: ["long", "prolonged blast"], d: ["ding", "bell stroke"], r: ["roll", "rapid bell"], g: ["gong", "gong"], c: ["cont", "continuous"] };
   function patternHTML(p, big) {
@@ -6009,30 +6048,41 @@ Object.assign(window.MNEMONIC_WHY = window.MNEMONIC_WHY || {}, {
 
   function learnSounds() {
     state = null; flash = null; sq = null; stopSound();
+    const matches = (p, ctxFilter) => SOUNDS.filter((x) => x.p === p && (!ctxFilter || x.ctx === ctxFilter));
+    const famCard = (f, n) => `
+      <section class="card sound-family" id="fam-${f.key}">
+        <div class="fam-head"><span class="fam-num">${n}</span><h2>${esc(f.title)}</h2></div>
+        <p class="fam-rule">${esc(f.rule)}</p>
+        <p class="hint">${esc(f.note)}</p>
+        <ul class="sound-list">${f.rows.map(([p, c]) => {
+          const ms = matches(p, c);
+          return `<li class="sound-row">
+            <div class="sound-top">${patternHTML(p, true)}<span class="hint">${esc(patternWords(p))}</span><button type="button" class="link-btn" data-play="${p}">▶ Play</button></div>
+            ${ms.map((x) => `<div class="sound-meaning"><span class="tag">${esc(x.ctx)}</span><strong>${esc(x.m)}</strong></div>`).join("")}
+            <span class="trick"><span class="label">Remember</span> ${esc(ms[0].say)}</span>
+          </li>`;
+        }).join("")}</ul>
+      </section>`;
     root.innerHTML = `
       <div class="actions"><button class="btn" id="g-home">Back to game</button><button class="btn primary" id="s-quiz">Sound quiz</button></div>
       <section class="card">
         <h2>Learn the sounds</h2>
-        <p class="hint">Tap ▶ Play to hear each signal. Playback is sped up: a real short blast is about 1 second and a prolonged blast 4–6 seconds.</p>
+        <p>Every signal belongs to one of six families. Learn the family and you can work out the signal.</p>
+        <ol class="fam-index">${SOUND_FAMILIES.map((f) => `<li><a href="#fam-${f.key}" data-jump="fam-${f.key}">${patternHTML(f.icon)} <span>${esc(f.title)}</span></a></li>`).join("")}</ol>
         <div class="sound-key">
-          <span>${patternHTML("s")} short</span><span>${patternHTML("L")} prolonged</span>
+          <span>${patternHTML("s")} short (1 s)</span><span>${patternHTML("L")} prolonged (4–6 s)</span>
           <span>${patternHTML("d")} bell stroke</span><span>${patternHTML("r")} rapid bell</span><span>${patternHTML("g")} gong</span>
         </div>
+        <p class="hint">Tap ▶ Play to hear a signal. Playback is sped up so a prolonged blast takes 2 seconds.</p>
       </section>
-      ${SOUND_GROUPS.map(([g, title, note]) => `
-        <section class="card">
-          <h2>${esc(title)}</h2>
-          <p class="hint">${esc(note)}</p>
-          <ul class="sound-list">${SOUNDS.filter((x) => x.g === g).map((x) => `
-            <li class="sound-row">
-              <div class="sound-top">${patternHTML(x.p, true)}<button type="button" class="link-btn" data-play="${x.p}">▶ Play</button></div>
-              <strong>${esc(x.m)}</strong>
-              <span class="hint">${esc(x.ctx)} · ${esc(patternWords(x.p))}</span>
-              <span class="trick"><span class="label">Remember</span> ${esc(x.say)}</span>
-            </li>`).join("")}</ul>
-        </section>`).join("")}`;
+      ${SOUND_FAMILIES.map((f, i) => famCard(f, i + 1)).join("")}`;
     root.querySelector("#g-home").addEventListener("click", () => { stopSound(); home(); });
     root.querySelector("#s-quiz").addEventListener("click", startSoundQuiz);
+    root.querySelectorAll("[data-jump]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const t = root.querySelector("#" + a.dataset.jump);
+      if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
     bindPlay(root);
     window.scrollTo(0, 0);
   }
